@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PawnTicketStatus {
+  DANG_CAM
+  DA_CHUOC
+  QUA_HAN
+}
+
+model PawnTicket {
+  id              String           @id @default(uuid())
+  ticketNo        String           @unique
+  customerId      String
+  loanAmount      Decimal          @db.Decimal(12, 2) // Tổng tiền cầm gốc
+  startDate       DateTime
+  dueDate         DateTime
+  redemptionDate  DateTime?        // Ngày khách chuộc (nếu có)
+  status          PawnTicketStatus // Enum trạng thái
+  note            String?
+
+  // Timestamp
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  // Quan hệ
+  customer        Customer         @relation(fields: [customerId], references: [id])
+  loanExtensions  LoanExtension[]
+}
+
+model Customer {
+  id          String        @id @default(uuid())
+  name        String
+  phone       String
+  cccd        String?
+  address     String?
+
+  pawnTickets PawnTicket[] // Quan hệ 1-N với PawnTicket
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model LoanExtension {
+  id           String   @id @default(uuid())
+  pawnTicketId String
+  amount       Decimal  @db.Decimal(12, 2)
+  takenAt      DateTime
+  createdAt    DateTime @default(now())
+
+  pawnTicket   PawnTicket @relation(fields: [pawnTicketId], references: [id])
+}
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String   // mật khẩu đã hash
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
